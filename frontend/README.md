@@ -1,16 +1,119 @@
-# React + Vite
+# FundWise AI
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+### An Intelligent Framework for Startup Funding Readiness Assessment and Investor Matching in India
 
-Currently, two official plugins are available:
+FundWise AI is a data-driven platform designed to help Indian startup founders explore historical funding trends, discover investors based on previous investment activity, compare startup funding histories, and assess their funding preparation.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Project Objectives
 
-## React Compiler
+- Explore historical Indian startup funding data.
+- Identify investors with previous activity in selected sectors and funding stages.
+- Understand funding trends across years and sectors.
+- Compare startup funding histories.
+- Provide an indicative funding readiness self-assessment.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Key Features
 
-## Expanding the Oxlint configuration
+**1. Investor Discovery**  
+Find investors based on historical lead-investor records, sector and funding stage.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+**2. Funding Insights**  
+Explore funding trends and sector-wise funding information through interactive visualisations.
+
+**3. Startup Search and Comparison**  
+Search startups and examine their historical funding rounds.
+
+**4. Investor Profiles**  
+View historical investor participation, sector distribution and funding-stage activity.
+
+**5. Funding Readiness Assessment**  
+An indicative self-assessment based on founder-provided responses.
+
+## Technology Stack
+
+- Frontend: React.js, Vite, CSS
+- Backend: Python, Flask
+- Data Analysis: Pandas
+- Visualisation: Recharts
+- Dataset: Indian Startup Funding Dataset
+
+## Project Structure
+
+```text
+FundWise-AI/
+│
+└── frontend/
+    ├── backend/
+    │   ├── server.py
+    │   └── india_startup_funding_sample.csv
+    │
+    ├── public/
+    ├── src/
+    │   ├── App.jsx
+    │   ├── App.css
+    │   └── FundingReadiness.jsx
+    │
+    ├── package.json
+    └── README.md
+```
+
+## Dataset Overview
+
+- Funding records: 5,006
+- Unique startups: 2,162
+- Sectors: 49
+- Coverage: 2015 to June 2026
+
+The dataset contains historical startup funding information, including company names, sectors, funding stages, investment amounts and lead investors.
+
+## Installation and Execution
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/chikhaleaditya34-hub/FundWise-AI.git
+cd FundWise-AI
+```
+
+### 2. Start the backend
+
+```bash
+cd frontend/backend
+pip install flask flask-cors pandas
+python server.py
+```
+
+Backend URL: `http://127.0.0.1:5000`
+
+### 3. Start the frontend
+
+Open another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the local URL displayed by Vite, usually `http://localhost:5173`.
+
+## Important Limitations
+
+- Investor recommendations are based on historical lead-investor appearances and do not confirm current investment interest.
+- Historical funding records do not represent unsuccessful fundraising attempts.
+- The funding readiness assessment is indicative and is not a validated investment eligibility or funding prediction model.
+- The platform does not guarantee funding success.
+
+## Project Purpose
+
+FundWise AI aims to make historical startup funding information easier to explore and understand, helping founders make more informed decisions during their fundraising preparation.
+
+## Author
+
+**Aditya Chikhale**
+
+GitHub: https://github.com/chikhaleaditya34-hub
+
+---
+
+*Developed as a data-driven startup funding analysis and investor discovery project.*
