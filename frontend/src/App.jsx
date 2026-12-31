@@ -69,8 +69,8 @@ const [profileLoading, setProfileLoading] = useState(false);
     const fetchChartData = async () => {
       try {
         const [yearlyResponse, sectorResponse] = await Promise.all([
-          fetch('http://https://fundwise-ai-backend.onrender.com/api/funding/yearly'),
-          fetch('http://https://fundwise-ai-backend.onrender.com/api/funding/sectors')
+          fetch('https://fundwise-ai-backend.onrender.com/api/funding/yearly'),
+          fetch('https://fundwise-ai-backend.onrender.com/api/funding/sectors')
         ]);
 
         if (!yearlyResponse.ok || !sectorResponse.ok) {
@@ -102,7 +102,7 @@ const [profileLoading, setProfileLoading] = useState(false);
 
     try {
       const response = await fetch(
-        `http://https://fundwise-ai-backend.onrender.com/api/investors?sector=${encodeURIComponent(sector)}&stage=${encodeURIComponent(stage)}`
+        `https://fundwise-ai-backend.onrender.com/api/investors?sector=${encodeURIComponent(sector)}&stage=${encodeURIComponent(stage)}`
       );
 
       if (!response.ok) {
@@ -139,7 +139,7 @@ const [profileLoading, setProfileLoading] = useState(false);
 
     try {
       const response = await fetch(
-        `http://https://fundwise-ai-backend.onrender.com/api/startups?search=${encodeURIComponent(searchTerm)}`
+        `https://fundwise-ai-backend.onrender.com/api/startups?search=${encodeURIComponent(searchTerm)}`
       );
 
       if (!response.ok) {
@@ -166,7 +166,7 @@ const [profileLoading, setProfileLoading] = useState(false);
 
     try {
       const response = await fetch(
-        `http://https://fundwise-ai-backend.onrender.com/api/startup?name=${encodeURIComponent(companyName)}`
+        `https://fundwise-ai-backend.onrender.com/api/startup?name=${encodeURIComponent(companyName)}`
       );
 
       const data = await response.json();
@@ -189,7 +189,7 @@ const handleViewInvestor = async (name) => {
     setSelectedInvestor(null);
 
     const response = await fetch(
-      `http://https://fundwise-ai-backend.onrender.com/api/investor-profile?name=${encodeURIComponent(name)}`
+      `https://fundwise-ai-backend.onrender.com/api/investor-profile?name=${encodeURIComponent(name)}`
     );
 
     const data = await response.json();
