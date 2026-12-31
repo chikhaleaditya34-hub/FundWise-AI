@@ -69,8 +69,8 @@ const [profileLoading, setProfileLoading] = useState(false);
     const fetchChartData = async () => {
       try {
         const [yearlyResponse, sectorResponse] = await Promise.all([
-          fetch('http://127.0.0.1:5000/api/funding/yearly'),
-          fetch('http://127.0.0.1:5000/api/funding/sectors')
+          fetch('http://https://fundwise-ai-backend.onrender.com/api/funding/yearly'),
+          fetch('http://https://fundwise-ai-backend.onrender.com/api/funding/sectors')
         ]);
 
         if (!yearlyResponse.ok || !sectorResponse.ok) {
@@ -102,7 +102,7 @@ const [profileLoading, setProfileLoading] = useState(false);
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:5000/api/investors?sector=${encodeURIComponent(sector)}&stage=${encodeURIComponent(stage)}`
+        `http://https://fundwise-ai-backend.onrender.com/api/investors?sector=${encodeURIComponent(sector)}&stage=${encodeURIComponent(stage)}`
       );
 
       if (!response.ok) {
@@ -139,7 +139,7 @@ const [profileLoading, setProfileLoading] = useState(false);
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:5000/api/startups?search=${encodeURIComponent(searchTerm)}`
+        `http://https://fundwise-ai-backend.onrender.com/api/startups?search=${encodeURIComponent(searchTerm)}`
       );
 
       if (!response.ok) {
@@ -166,7 +166,7 @@ const [profileLoading, setProfileLoading] = useState(false);
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:5000/api/startup?name=${encodeURIComponent(companyName)}`
+        `http://https://fundwise-ai-backend.onrender.com/api/startup?name=${encodeURIComponent(companyName)}`
       );
 
       const data = await response.json();
@@ -189,7 +189,7 @@ const handleViewInvestor = async (name) => {
     setSelectedInvestor(null);
 
     const response = await fetch(
-      `http://127.0.0.1:5000/api/investor-profile?name=${encodeURIComponent(name)}`
+      `http://https://fundwise-ai-backend.onrender.com/api/investor-profile?name=${encodeURIComponent(name)}`
     );
 
     const data = await response.json();
