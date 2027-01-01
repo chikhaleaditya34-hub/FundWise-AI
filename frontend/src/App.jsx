@@ -38,24 +38,32 @@ const investorLinks = {
     url: "https://www.rainmatter.com/faqs/"
   }
 };
+
 function App() {
-    const investorProfileRef = useRef(null);
+  const investorProfileRef = useRef(null);
+
+  // Main dashboard and advisor state
+  const [assessmentData, setAssessmentData] = useState(null);
+  const [advisorInvestor, setAdvisorInvestor] = useState(null);
+  const [advisorMessages, setAdvisorMessages] = useState([]);
+  const [advisorQuestion, setAdvisorQuestion] = useState("");
+
+  // Investor discovery state
   const [sector, setSector] = useState('Fintech');
   const [stage, setStage] = useState('Seed');
-
   const [investors, setInvestors] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  // Investor profile states
-const [selectedInvestor, setSelectedInvestor] = useState(null);
-const [profileLoading, setProfileLoading] = useState(false);
+  const [selectedInvestor, setSelectedInvestor] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(false);
   const [searched, setSearched] = useState(false);
 
+  // Funding chart state
   const [yearlyData, setYearlyData] = useState([]);
   const [sectorData, setSectorData] = useState([]);
   const [chartLoading, setChartLoading] = useState(true);
 
-  // Startup comparison states
+  // Startup comparison state
   const [startupSearch, setStartupSearch] = useState('');
   const [startupResults, setStartupResults] = useState([]);
   const [startupLoading, setStartupLoading] = useState(false);
@@ -64,34 +72,121 @@ const [profileLoading, setProfileLoading] = useState(false);
   const [selectedStartup, setSelectedStartup] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState('');
-  // Fetch funding chart data
-  useEffect(() => {
-    const fetchChartData = async () => {
-      try {
-        const [yearlyResponse, sectorResponse] = await Promise.all([
-          fetch('http://127.0.0.1:5000/api/funding/yearly'),
-          fetch('http://127.0.0.1:5000/api/funding/sectors')
-        ]);
 
-        if (!yearlyResponse.ok || !sectorResponse.ok) {
-          throw new Error('Unable to load funding charts');
-        }
+  // Compare the assessment with the selected investor's historical activity.
+  const getCompatibilityReport = () => {
+    if (!assessmentData || !selectedInvestor || !advisorInvestor) return null;
 
-        const yearlyJson = await yearlyResponse.json();
-        const sectorJson = await sectorResponse.json();
+    const investorSectors = selectedInvestor.sectors || [];
+    const investorStages = selectedInvestor.stages || [];
+    const founderSector = (assessmentData.sector || '').toLowerCase().trim();
+    const founderStage = (assessmentData.stage || '').toLowerCase().trim();
 
-        setYearlyData(yearlyJson.yearly_funding || []);
-        setSectorData(sectorJson.sector_funding || []);
+    const sectorMatch = investorSectors.some(
+      item => (item.sector || '').toLowerCase().trim() === founderSector
+    );
+    const stageMatch = investorStages.some(
+      item => (item.stage || '').toLowerCase().trim() === founderStage
+    );
 
-      } catch (err) {
-        console.error('Chart loading error:', err);
-      } finally {
-        setChartLoading(false);
-      }
+    let compatibility = 'Limited historical alignment';
+    if (sectorMatch && stageMatch) compatibility = 'Strong historical alignment';
+    else if (sectorMatch || stageMatch) compatibility = 'Partial historical alignment';
+
+    return {
+      compatibility,
+      sectorMatch,
+      stageMatch,
+      score: assessmentData.result?.score ?? 0,
+      strengths: assessmentData.result?.strengths || [],
+      improvements: assessmentData.result?.improvements || []
     };
+  };
 
-    fetchChartData();
-  }, []);
+  // Context-aware rule-based advisor. It uses the founder's submitted answers
+  // and the selected investor's historical sector/stage records.
+  const submitAdvisorQuestion = (rawQuestion) => {
+    const question = (rawQuestion || '').trim();
+    if (!question) return;
+    const report = getCompatibilityReport();
+    const q = question.toLowerCase();
+    let answer = '';
+
+    if (!report) {
+      answer = 'Please complete the funding readiness assessment and select an investor before asking for a personalised report.';
+    } else if (/score|readiness|rating|how ready/.test(q)) {
+      const band = report.score >= 75 ? 'strong preparation' : report.score >= 50 ? 'developing preparation' : 'early preparation';
+      answer = `Your readiness score is ${report.score}/100, which indicates ${band}. This is a checklist-based assessment, not a probability of receiving funding. Your next step is to address the highest-priority gaps listed in your report.`;
+    } else if (/improv|weak|gap|priority|what should i do|next step/.test(q)) {
+      const priorities = report.improvements.slice(0, 3);
+      answer = priorities.length
+        ? `Start with these priorities:
+1. ${priorities.join('\n2. ')}
+Complete these actions and update the assessment when your evidence changes.`
+        : 'Your assessment did not identify a scored improvement gap. Focus on keeping your financial, customer and market evidence current.';
+    } else if (/strength|good|positive/.test(q)) {
+      answer = report.strengths.length
+        ? `Your strongest assessed areas are: ${report.strengths.join(', ')}. Prepare evidence for each one, such as financial statements, customer metrics, product usage or a clear pitch deck.`
+        : 'No scored strengths were recorded yet. Review the assessment answers and make sure they reflect your current business position.';
+    } else if (/sector|industry/.test(q)) {
+      answer = report.sectorMatch
+        ? `${selectedInvestor.investor} has historical records in ${assessmentData.sector}, so there is a sector alignment in the dataset. This is evidence of past activity only, not confirmation of current investment interest.`
+        : `The available profile does not show an exact historical sector match for ${assessmentData.sector}. You can still research the investor's current thesis, but do not treat this historical dataset as a complete list of their preferences.`;
+    } else if (/stage|seed|series|pre-seed/.test(q)) {
+      answer = report.stageMatch
+        ? `The investor's historical records include ${assessmentData.stage} rounds. That is a stage alignment in the dataset, but it does not establish current ticket size or appetite.`
+        : `The available profile does not show an exact historical match for the ${assessmentData.stage} stage. Check the investor's current website and recent announcements before approaching them.`;
+    } else if (/fit|match|investor|compatible|why/.test(q)) {
+      answer = `${selectedInvestor.investor} has ${report.compatibility.toLowerCase()} with your ${assessmentData.sector} startup at the ${assessmentData.stage} stage. Sector alignment: ${report.sectorMatch ? 'yes' : 'not found'}. Stage alignment: ${report.stageMatch ? 'yes' : 'not found'}. The profile contains ${selectedInvestor.total_funding_records ?? 'an unspecified number of'} historical funding records across ${selectedInvestor.unique_startups ?? 'an unspecified number of'} startups. Historical alignment is not a funding recommendation or a prediction.`;
+    } else if (/pitch|deck|presentation/.test(q)) {
+      answer = `For a ${assessmentData.stage} ${assessmentData.sector} startup, prepare a concise pitch deck covering the problem, solution, target market, traction, business model, competition, team, financials, funding ask and use of funds. Your assessment marks the pitch deck as ${assessmentData.pitchDeck || 'not provided'}.`;
+    } else if (/document|paperwork|due diligence|prepare/.test(q)) {
+      answer = `Prepare a current pitch deck, incorporation and registration documents, cap table, founder details, financial statements, revenue and customer evidence, product/demo links, market research, financial projections and a clear use-of-funds plan. Your assessment currently marks financial records as ${assessmentData.financials || 'not provided'} and projections as ${assessmentData.projections || 'not provided'}.`;
+    } else if (/funding|amount|raise|money|use of funds/.test(q)) {
+      answer = `You entered a funding requirement of ${assessmentData.funding || 'not specified'} for ${assessmentData.fundUse || 'a purpose not specified'}. Build a bottom-up budget that links the amount requested to milestones, runway and measurable outcomes. The dataset does not establish this investor's current cheque size.`;
+    } else if (/customer|traction|revenue|growth/.test(q)) {
+      answer = `Your assessment records revenue: ${assessmentData.revenue || 'not specified'}, revenue growth: ${assessmentData.revenueGrowth || 'not specified'}, customers: ${assessmentData.customers || 'not specified'}, and customer trend: ${assessmentData.customerGrowth || 'not specified'}. Track these consistently and be ready to show dated evidence, not just estimates.`;
+    } else {
+      answer = 'I can help with your readiness score, strongest areas, improvement priorities, sector fit, funding-stage fit, pitch deck, due-diligence documents, traction or funding plan. Try asking one of those questions.';
+    }
+
+    setAdvisorMessages(previous => [...previous, { role: 'user', text: question }, { role: 'advisor', text: answer }]);
+    setAdvisorQuestion('');
+  };
+
+  const handleAdvisorQuestion = (event) => {
+    event.preventDefault();
+    submitAdvisorQuestion(advisorQuestion);
+  };
+
+// Fetch funding chart data
+useEffect(() => {
+  const fetchChartData = async () => {
+    try {
+      const [yearlyResponse, sectorResponse] = await Promise.all([
+        fetch('https://fundwise-ai-backend.onrender.com/api/funding/yearly'),
+        fetch('https://fundwise-ai-backend.onrender.com/api/funding/sectors')
+      ]);
+
+      if (!yearlyResponse.ok || !sectorResponse.ok) {
+        throw new Error('Unable to load funding charts');
+      }
+
+      const yearlyJson = await yearlyResponse.json();
+      const sectorJson = await sectorResponse.json();
+
+      setYearlyData(yearlyJson.yearly_funding || []);
+      setSectorData(sectorJson.sector_funding || []);
+
+    } catch (err) {
+      console.error('Chart loading error:', err);
+    } finally {
+      setChartLoading(false);
+    }
+  };
+
+  fetchChartData();
+}, []);
 
   // Find historical investors
   const handleFindInvestors = async () => {
@@ -102,7 +197,7 @@ const [profileLoading, setProfileLoading] = useState(false);
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:5000/api/investors?sector=${encodeURIComponent(sector)}&stage=${encodeURIComponent(stage)}`
+        `https://fundwise-ai-backend.onrender.com/api/investors?sector=${encodeURIComponent(sector)}&stage=${encodeURIComponent(stage)}`
       );
 
       if (!response.ok) {
@@ -139,7 +234,7 @@ const [profileLoading, setProfileLoading] = useState(false);
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:5000/api/startups?search=${encodeURIComponent(searchTerm)}`
+        `https://fundwise-ai-backend.onrender.com/api/startups?search=${encodeURIComponent(searchTerm)}`
       );
 
       if (!response.ok) {
@@ -166,7 +261,7 @@ const [profileLoading, setProfileLoading] = useState(false);
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:5000/api/startup?name=${encodeURIComponent(companyName)}`
+        `https://fundwise-ai-backend.onrender.com/api/startup?name=${encodeURIComponent(companyName)}`
       );
 
       const data = await response.json();
@@ -189,7 +284,7 @@ const handleViewInvestor = async (name) => {
     setSelectedInvestor(null);
 
     const response = await fetch(
-      `http://127.0.0.1:5000/api/investor-profile?name=${encodeURIComponent(name)}`
+      `https://fundwise-ai-backend.onrender.com/api/investor-profile?name=${encodeURIComponent(name)}`
     );
 
     const data = await response.json();
@@ -390,6 +485,17 @@ useEffect(() => {
             {profileLoading ? "Loading Profile..." : "View Investor Profile"}
           </button>
 
+          <button
+  className="secondary-button"
+  onClick={() => {
+    setAdvisorInvestor(investor.investor_clean);
+    handleViewInvestor(investor.investor_clean);
+  }}
+  disabled={profileLoading}
+>
+  Select for AI Advisor
+</button>
+
           {investorLinks[investor.investor_clean.toLowerCase()] ? (
             <a
               className="official-investor-link"
@@ -439,7 +545,7 @@ useEffect(() => {
 
       <button
         className="close-profile-button"
-        onClick={() => setSelectedInvestor(null)}
+        onClick={() => { setSelectedInvestor(null); setAdvisorInvestor(null); setAdvisorMessages([]); }}
       >
         ✕ Close
       </button>
@@ -825,8 +931,81 @@ useEffect(() => {
           FundWise AI · Historical data-driven funding intelligence
         </footer>
 <section id="readiness" className="content-section">
-  <FundingReadiness />
+  <FundingReadiness
+    onAssessmentComplete={(data) => {
+      setAssessmentData(data);
+      setAdvisorMessages([]);
+    }}
+  />
 </section>
+
+{assessmentData && selectedInvestor && advisorInvestor === selectedInvestor.investor && (
+  <section className="content-section" id="advisor-report">
+    <div className="section-heading">
+      <div>
+        <p className="eyebrow">FUNDWISE AI ADVISOR</p>
+        <h2>Startup–Investor Compatibility Report</h2>
+      </div>
+      <span className="tag">Rule-based analysis</span>
+    </div>
+
+    <div className="report-grid">
+      <div className="feature-card report-score-card">
+        <p className="eyebrow">READINESS SCORE</p>
+        <div className="score-number">{assessmentData.result?.score ?? 0}<span>/100</span></div>
+        <div className="score-track"><span style={{ width: `${assessmentData.result?.score ?? 0}%` }} /></div>
+        <p className="muted">Based on the answers submitted in your assessment.</p>
+      </div>
+      <div className="feature-card report-match-card">
+        <p className="eyebrow">HISTORICAL INVESTOR ALIGNMENT</p>
+        <h2>{getCompatibilityReport()?.compatibility}</h2>
+        <h3>{selectedInvestor.investor}</h3>
+        <div className="match-row"><span>Sector · {assessmentData.sector}</span><strong>{getCompatibilityReport()?.sectorMatch ? 'MATCH' : 'NO EXACT MATCH'}</strong></div>
+        <div className="match-row"><span>Stage · {assessmentData.stage}</span><strong>{getCompatibilityReport()?.stageMatch ? 'MATCH' : 'NO EXACT MATCH'}</strong></div>
+        <p className="muted">Based on recorded historical activity, not current investor appetite.</p>
+      </div>
+    </div>
+
+    <div className="report-grid">
+      <div className="feature-card">
+        <h3>Your Strengths</h3>
+      {assessmentData.result?.strengths?.length ? (
+        <ul>{assessmentData.result.strengths.map((item, index) => <li key={`strength-${index}`}>{item}</li>)}</ul>
+      ) : <p>No strengths were listed.</p>}
+
+      </div>
+      <div className="feature-card">
+        <h3>Priority improvements</h3>
+        {assessmentData.result?.improvements?.length ? (
+          <ol>{assessmentData.result.improvements.map((item, index) => <li key={`improvement-${index}`}>{item}</li>)}</ol>
+        ) : <p>No improvement areas were listed.</p>}
+      </div>
+    </div>
+
+    <p className="comparison-note">This report compares your self-assessment with historical investor records. It does not indicate current investor interest or predict an investment decision.</p>
+
+    <div className="feature-card advisor-card">
+      <div className="advisor-heading"><div className="advisor-icon">✦</div><div><p className="eyebrow">YOUR FUNDRAISING COPILOT</p><h3>Ask FundWise AI Advisor</h3><p className="muted">Answers are grounded in your assessment and the selected investor profile.</p></div></div>
+      <div className="quick-prompts">
+        {['How can I improve my score?', 'Why does this investor match?', 'What documents should I prepare?', 'Explain my funding gaps'].map(prompt => (
+          <button type="button" className="prompt-chip" key={prompt} onClick={() => submitAdvisorQuestion(prompt)}>{prompt}</button>
+        ))}
+      </div>
+      <div className="advisor-chat-history" aria-live="polite">
+        {advisorMessages.length === 0 ? (
+          <div className="chat-empty"><span>✦</span><strong>Start with a question</strong><p>Ask about your readiness, investor alignment or fundraising preparation.</p></div>
+        ) : advisorMessages.map((message, index) => (
+          <div className={`chat-message ${message.role === 'user' ? 'user-message' : 'advisor-message'}`} key={`advisor-message-${index}`}><strong>{message.role === 'user' ? 'You' : 'FundWise Advisor'}</strong><p>{message.text}</p></div>
+        ))}
+      </div>
+      <form className="advisor-input-row" onSubmit={handleAdvisorQuestion}>
+        <input type="text" value={advisorQuestion} onChange={(event) => setAdvisorQuestion(event.target.value)} placeholder="Ask about your funding readiness..." aria-label="Ask FundWise AI Advisor" />
+        <button type="submit" disabled={!advisorQuestion.trim()}>Send question ↗</button>
+      </form>
+      <small className="advisor-disclaimer">Rule-based guidance using your project data. Not a generative AI chatbot or investment advice.</small>
+    </div>
+  </section>
+)}
 
       </main>
     </div>

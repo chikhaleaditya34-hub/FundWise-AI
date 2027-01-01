@@ -1,7 +1,7 @@
 
 import React, { useState } from "react";
 
-export default function FundingReadiness() {
+export default function FundingReadiness({ onAssessmentComplete }) {
   const [form, setForm] = useState({
     name: "",
     sector: "Fintech",
@@ -58,11 +58,20 @@ export default function FundingReadiness() {
       }
     });
 
-    setResult({
-      score,
-      strengths,
-      improvements
-    });
+   const assessmentResult = {
+  score,
+  strengths,
+  improvements
+};
+
+setResult(assessmentResult);
+
+    if (onAssessmentComplete) {
+      onAssessmentComplete({
+        ...form,
+        result: assessmentResult
+      });
+    }
   };
 
   const inputStyle = {
