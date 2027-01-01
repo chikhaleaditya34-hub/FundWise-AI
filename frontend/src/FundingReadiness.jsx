@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 
 export default function FundingReadiness({ onAssessmentComplete }) {
@@ -324,3 +323,4 @@ setResult(assessmentResult);
     </div>
   );
 }
+
