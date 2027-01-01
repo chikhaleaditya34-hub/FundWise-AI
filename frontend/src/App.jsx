@@ -39,6 +39,57 @@ const investorLinks = {
   }
 };
 
+
+function SearchableDropdown({ value, onChange, options, placeholder, ariaLabel }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const wrapperRef = useRef(null);
+  const filteredOptions = options.filter(option =>
+    String(option).toLowerCase().includes(query.toLowerCase())
+  );
+
+  useEffect(() => {
+    const closeMenu = (event) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
+        setOpen(false);
+        setQuery('');
+      }
+    };
+    document.addEventListener('mousedown', closeMenu);
+    return () => document.removeEventListener('mousedown', closeMenu);
+  }, []);
+
+  return (
+    <div ref={wrapperRef} style={{ position: 'relative', width: '100%' }}>
+      <input
+        type="text"
+        value={open ? query : value}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+        autoComplete="off"
+        onFocus={() => { setQuery(''); setOpen(true); }}
+        onClick={() => setOpen(true)}
+        onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') { setOpen(false); setQuery(''); }
+          if (event.key === 'Enter' && filteredOptions.length) {
+            event.preventDefault(); onChange(filteredOptions[0]); setOpen(false); setQuery('');
+          }
+        }}
+      />
+      {open && (
+        <div style={{ position: 'absolute', zIndex: 30, top: 'calc(100% + 4px)', left: 0, right: 0, maxHeight: '230px', overflowY: 'auto', background: '#172438', border: '1px solid #35445a', borderRadius: '8px', boxShadow: '0 8px 24px rgba(0,0,0,.3)' }}>
+          {filteredOptions.length ? filteredOptions.map(option => (
+            <button type="button" key={option} onClick={() => { onChange(option); setOpen(false); setQuery(''); }} style={{ display: 'block', width: '100%', padding: '10px 12px', border: 0, textAlign: 'left', background: option === value ? '#263d5c' : 'transparent', color: '#fff', cursor: 'pointer' }}>
+              {option}
+            </button>
+          )) : <div style={{ padding: '10px 12px', color: '#aab8ca' }}>No matching options</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function App() {
   const investorProfileRef = useRef(null);
 
@@ -57,6 +108,7 @@ function App() {
   const [selectedInvestor, setSelectedInvestor] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [datasetOptions, setDatasetOptions] = useState({ sectors: [], stages: [], startups: [] });
 
   // Funding chart state
   const [yearlyData, setYearlyData] = useState([]);
@@ -186,6 +238,20 @@ useEffect(() => {
   };
 
   fetchChartData();
+
+  fetch('https://fundwise-ai-backend.onrender.com/api/options')
+    .then(response => {
+      if (!response.ok) throw new Error('Unable to load dataset options');
+      return response.json();
+    })
+    .then(data => {
+      setDatasetOptions({
+        sectors: data.sectors || [],
+        stages: data.stages || [],
+        startups: data.startups || []
+      });
+    })
+    .catch(err => console.error('Dataset options error:', err));
 }, []);
 
   // Find historical investors
@@ -408,25 +474,21 @@ useEffect(() => {
 
             <div className="filters">
 
-              <select
+              <SearchableDropdown
                 value={sector}
-                onChange={(e) => setSector(e.target.value)}
-              >
-                <option value="Fintech">Fintech</option>
-                <option value="Consumer">Consumer</option>
-                <option value="Healthtech">Healthtech</option>
-                <option value="Retail">Retail</option>
-              </select>
+                onChange={setSector}
+                options={datasetOptions.sectors.length ? datasetOptions.sectors : [...new Set(sectorData.map((item) => item.sector).filter(Boolean))].sort((a, b) => a.localeCompare(b))}
+                placeholder="Search or select a sector"
+                ariaLabel="Search startup sector"
+              />
 
-              <select
+              <SearchableDropdown
                 value={stage}
-                onChange={(e) => setStage(e.target.value)}
-              >
-                <option value="Seed">Seed</option>
-                <option value="Series A">Series A</option>
-                <option value="Pre-Series A">Pre-Series A</option>
-                <option value="Series B">Series B</option>
-              </select>
+                onChange={setStage}
+                options={datasetOptions.stages}
+                placeholder="Search or select a funding stage"
+                ariaLabel="Search funding stage"
+              />
 
               <button
                 onClick={handleFindInvestors}
@@ -804,16 +866,12 @@ useEffect(() => {
 
             <div className="filters">
 
-              <input
-                type="text"
-                placeholder="Enter startup name (e.g. 1% Club)"
+              <SearchableDropdown
                 value={startupSearch}
-                onChange={(e) => setStartupSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    handleStartupSearch();
-                  }
-                }}
+                onChange={setStartupSearch}
+                options={datasetOptions.startups}
+                placeholder="Search or select a startup name"
+                ariaLabel="Search startup name"
               />
 
               <button

@@ -1,4 +1,55 @@
-import React, { useState } from "react";
+
+import React, { useEffect, useRef, useState } from "react";
+
+
+function SearchableDropdown({ value, onChange, options, placeholder, inputStyle }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const wrapperRef = useRef(null);
+  const filteredOptions = options.filter(option =>
+    String(option).toLowerCase().includes(query.toLowerCase())
+  );
+
+  useEffect(() => {
+    const closeMenu = (event) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
+        setOpen(false); setQuery('');
+      }
+    };
+    document.addEventListener('mousedown', closeMenu);
+    return () => document.removeEventListener('mousedown', closeMenu);
+  }, []);
+
+  return (
+    <div ref={wrapperRef} style={{ position: 'relative', width: '100%' }}>
+      <input
+        style={inputStyle}
+        type="text"
+        value={open ? query : value}
+        placeholder={placeholder}
+        autoComplete="off"
+        onFocus={() => { setQuery(''); setOpen(true); }}
+        onClick={() => setOpen(true)}
+        onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') { setOpen(false); setQuery(''); }
+          if (event.key === 'Enter' && filteredOptions.length) {
+            event.preventDefault(); onChange(filteredOptions[0]); setOpen(false); setQuery('');
+          }
+        }}
+      />
+      {open && (
+        <div style={{ position: 'absolute', zIndex: 30, top: 'calc(100% + 4px)', left: 0, right: 0, maxHeight: '220px', overflowY: 'auto', background: '#172438', border: '1px solid #35445a', borderRadius: '8px', boxShadow: '0 8px 24px rgba(0,0,0,.3)' }}>
+          {filteredOptions.length ? filteredOptions.map(option => (
+            <button type="button" key={option} onClick={() => { onChange(option); setOpen(false); setQuery(''); }} style={{ display: 'block', width: '100%', padding: '10px 12px', border: 0, textAlign: 'left', background: option === value ? '#263d5c' : 'transparent', color: '#fff', cursor: 'pointer' }}>
+              {option}
+            </button>
+          )) : <div style={{ padding: '10px 12px', color: '#aab8ca' }}>No matching options</div>}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function FundingReadiness({ onAssessmentComplete }) {
   const [form, setForm] = useState({
@@ -22,6 +73,20 @@ export default function FundingReadiness({ onAssessmentComplete }) {
   });
 
   const [result, setResult] = useState(null);
+  const [datasetOptions, setDatasetOptions] = useState({ sectors: [], stages: [] });
+
+  useEffect(() => {
+    fetch("https://fundwise-ai-backend.onrender.com/api/options")
+      .then((response) => {
+        if (!response.ok) throw new Error("Unable to load dataset options");
+        return response.json();
+      })
+      .then((data) => setDatasetOptions({
+        sectors: data.sectors || [],
+        stages: data.stages || []
+      }))
+      .catch((error) => console.error("Funding assessment options error:", error));
+  }, []);
 
   const update = (field, value) => {
     setForm({ ...form, [field]: value });
@@ -57,19 +122,10 @@ export default function FundingReadiness({ onAssessmentComplete }) {
       }
     });
 
-   const assessmentResult = {
-  score,
-  strengths,
-  improvements
-};
-
-setResult(assessmentResult);
-
+    const assessmentResult = { score, strengths, improvements };
+    setResult(assessmentResult);
     if (onAssessmentComplete) {
-      onAssessmentComplete({
-        ...form,
-        result: assessmentResult
-      });
+      onAssessmentComplete({ ...form, result: assessmentResult });
     }
   };
 
@@ -92,19 +148,19 @@ setResult(assessmentResult);
   };
 
   const select = (label, field, options) => (
-  <label style={fieldStyle}>
-    {label}
-    <select
-      style={inputStyle}
-      value={form[field]}
-      onChange={(e) => update(field, e.target.value)}
-    >
-      {options.map((option) => (
-        <option key={option} value={option}>{option}</option>
-      ))}
-    </select>
-  </label>
-);
+    <label style={fieldStyle}>
+      {label}
+      <select
+        style={inputStyle}
+        value={form[field]}
+        onChange={(e) => update(field, e.target.value)}
+      >
+        {options.map((option) => (
+          <option key={option} value={option}>{option}</option>
+        ))}
+      </select>
+    </label>
+  );
 
   const sectionStyle = {
     background: "#111d30",
@@ -149,16 +205,27 @@ setResult(assessmentResult);
             />
           </label>
 
-          {select("Sector", "sector", [
-            "Fintech", "Healthcare", "Edtech", "Consumer",
-            "Enterprise Applications", "Food and Agriculture Tech",
-            "Other"
-          ])}
+          <label style={fieldStyle}>
+            Sector
+            <SearchableDropdown
+              value={form.sector}
+              onChange={(value) => update("sector", value)}
+              options={datasetOptions.sectors}
+              placeholder="Search or select your sector"
+              inputStyle={inputStyle}
+            />
+          </label>
 
-          {select("Current Business Stage", "stage", [
-            "Idea", "Pre-seed", "Seed", "Pre-Series A",
-            "Series A", "Series B", "Growth"
-          ])}
+          <label style={fieldStyle}>
+            Current Business Stage
+            <SearchableDropdown
+              value={form.stage}
+              onChange={(value) => update("stage", value)}
+              options={datasetOptions.stages}
+              placeholder="Search or select your funding stage"
+              inputStyle={inputStyle}
+            />
+          </label>
 
           <label style={fieldStyle}>
             Year Founded
@@ -323,4 +390,3 @@ setResult(assessmentResult);
     </div>
   );
 }
-

@@ -53,6 +53,24 @@ def overview():
     })
 
 
+# 5. Dataset options for searchable dropdowns
+@app.route("/api/options")
+def dataset_options():
+    sectors = sorted(
+        value for value in df["sector"].dropna().astype(str).str.strip().unique()
+        if value and value.casefold() != "unknown"
+    )
+    stages = sorted(
+        value for value in df["stage"].dropna().astype(str).str.strip().unique()
+        if value and value.casefold() != "unknown"
+    )
+    startups = sorted(
+        value for value in df["company_clean"].dropna().astype(str).str.strip().unique()
+        if value
+    )
+    return jsonify({"sectors": sectors, "stages": stages, "startups": startups})
+
+
 # 5. Investor discovery
 @app.route("/api/investors")
 def investors():
