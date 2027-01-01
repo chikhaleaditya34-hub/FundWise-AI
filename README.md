@@ -56,7 +56,25 @@ FundWise-AI/
     ├── package.json
     └── README.md
 ```
+## Application Screenshots
 
+### Overview Dashboard
+![Overview Dashboard](screenshots/Overview%20dashboard.png)
+
+### Investor Discovery
+![Investor Discovery](screenshots/Investor%20Discovery.png)
+
+### Funding Insights
+![Funding Insights](screenshots/Funding%20Insights.png)
+
+### Startup Comparison
+![Startup Comparison](screenshots/Startup%20Comparison.png)
+
+### Funding Readiness and Compatibility Report
+![Funding Readiness](screenshots/Funding%20Readiness%20and%20Compatibility%20Report.png)
+
+### FundWise AI Advisor
+![FundWise AI Advisor](screenshots/FundWise%20AI%20Advisor.png)
 ## Dataset Overview
 
 - Funding records: 5,006
